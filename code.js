@@ -1,9 +1,21 @@
-
 /* Pantalla de bienvenida */
 const bienvenida = document.getElementById('bienvenida');
 const bienvenidaVideo = document.getElementById('bienvenida-video');
 const btnVolumen = document.getElementById('bienvenida-volumen');
 const btnSkip = document.getElementById('bienvenida-skip');
+const btnAudio = document.getElementById('btn-audio');
+
+let audioIniciado = false;
+
+function iniciarAudio() {
+    if (audioIniciado) return;
+    audioIniciado = true;
+    cancionFondo = new Audio('sounds/background_music.mp3');
+    cancionFondo.volume = 0.4;
+    cancionFondo.loop = true;
+    cancionFondo.play().catch(() => {});
+    btnAudio.textContent = '🔊';
+}
 
 function cerrarBienvenida() {
     bienvenida.classList.add('fadeout');
@@ -14,21 +26,48 @@ bienvenidaVideo.addEventListener('canplaythrough', () => {
     bienvenidaVideo.play().catch(() => cerrarBienvenida());
 }, { once: true });
 
-bienvenidaVideo.addEventListener('ended', () => cerrarBienvenida());
+bienvenidaVideo.addEventListener('ended', () => {
+    cerrarBienvenida();
+    iniciarAudio();
+});
 
-// Skip
-btnSkip.addEventListener('click', () => cerrarBienvenida());
+btnSkip.addEventListener('click', () => {
+    cerrarBienvenida();
+    iniciarAudio();
+});
 
-// Volumen — toggle entre muted y con sonido
 btnVolumen.addEventListener('click', () => {
     bienvenidaVideo.muted = !bienvenidaVideo.muted;
     btnVolumen.textContent = bienvenidaVideo.muted ? '🔇' : '🔊';
+
+    // solo arranca el audio de fondo si el video ya terminó
+    if (bienvenidaVideo.ended) {
+        iniciarAudio();
+    }
 });
 
-// Fallback por si el video no termina
+// Botón de audio en el header — toggle
+btnAudio.addEventListener('click', () => {
+    if (!cancionFondo) {
+        iniciarAudio();
+        return;
+    }
+    if (cancionFondo.paused) {
+        cancionFondo.play().catch(() => {});
+        btnAudio.textContent = '🔊';
+    } else {
+        cancionFondo.pause();
+        btnAudio.textContent = '🔇';
+    }
+});
+
 setTimeout(() => {
-    if (document.getElementById('bienvenida')) cerrarBienvenida();
+    if (document.getElementById('bienvenida')) {
+        cerrarBienvenida();
+        iniciarAudio();
+    }
 }, 70000);
+
 
 
 
@@ -323,6 +362,8 @@ const modalPromesa = document.getElementById('modal-promesa');
 const promesaTexto = `Prometo dar todo de mi en esta relacion, mi paciencia, mi tiempo, mi esfuerzo, mi amor, mi comprension, mi dulzura, mis miedos, mis inseguridades, mis deseos, mi futuro, mi vida entera en ella, ya que lo que mas deseo es que lo nuestro funcione y sea lo mas bonito del universo, no porque quiera que otras personas lo vean (me vale una mierda la opinion de los otros), si no porque te QUIERO, te AMO, te ADORO, te DESEO, te NECESITO, por si no te quedo claro luego de hacerte una pagina web entera. Prometo que vamos a conseguir todo lo que nos proponemos porque los dos juntos somos fuerza y voluntad, vamos a tener nuestra casa, nuestra familia, nuestros gatos, nuestros perros, vamos a pasear por todos los lugares que nos interesan, comic con, tigre, cafeterias random, restaurantes random, temaiken, italia, roma, canada, donde sea que nos plazca porque lo unico que nos va a detener va a ser la MUERTE.`;
 
 let intervaloPromesa = null;
+let cancionPromesa = null;
+let cancionFondo = null;
 
 function typewriterPromesa(elemento, texto) {
     if (intervaloPromesa) clearInterval(intervaloPromesa);
@@ -359,33 +400,117 @@ document.getElementById('promesa-trigger').addEventListener('click', () => {
     modalPromesa.classList.add('activo');
 });
 
+/* Partículas de corazones */
+function lanzarCorazones(callback) {
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = `
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 99998;
+        pointer-events: none;
+    `;
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // crear 40 corazones con posiciones y velocidades aleatorias
+    const corazones = Array.from({ length: 40 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height, // empiezan arriba fuera de pantalla
+        velocidad: 1 + Math.random() * 3,
+        tamaño: 16 + Math.random() * 24,
+        opacidad: 0.6 + Math.random() * 0.4
+    }));
+
+    let inicio = null;
+    const duracion = 3000; // 3 segundos
+
+    function animar(timestamp) {
+        if (!inicio) inicio = timestamp;
+        const progreso = timestamp - inicio;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        corazones.forEach(c => {
+            c.y += c.velocidad;
+            // si sale por abajo, vuelve a aparecer arriba
+            if (c.y > canvas.height) c.y = -c.tamaño;
+
+            ctx.save();
+            ctx.globalAlpha = c.opacidad;
+            ctx.font = `${c.tamaño}px serif`;
+            ctx.fillStyle = '#e04070';
+            ctx.fillText('♥', c.x, c.y);
+            ctx.restore();
+        });
+
+        if (progreso < duracion) {
+            requestAnimationFrame(animar);
+        } else {
+            canvas.remove();
+            callback(); // cuando terminan los corazones, ejecuta lo que sigue
+        }
+    }
+
+    requestAnimationFrame(animar);
+}
+
 document.getElementById('promesa-confirmar').addEventListener('click', () => {
     const fechaIngresada = document.getElementById('promesa-fecha').value;
-    // el input date devuelve formato YYYY-MM-DD
     const esAniversario = fechaIngresada === '2023-07-03';
 
     if (esAniversario) {
         document.getElementById('promesa-input-contenedor').style.display = 'none';
-        document.getElementById('promesa-texto-contenedor').style.display = 'block';
-        const elemento = document.getElementById('promesa-texto');
-        typewriterPromesa(elemento, promesaTexto);
+
+        // sonido de desbloqueo
+        const sonidoDesbloqueo = new Audio('sounds/unlock.mp3');
+        sonidoDesbloqueo.play().catch(() => {}); // .catch() por si el navegador bloquea
+
+        // primero los corazones, después la promesa
+lanzarCorazones(() => {
+    document.getElementById('promesa-texto-contenedor').style.display = 'block';
+    const elemento = document.getElementById('promesa-texto');
+    typewriterPromesa(elemento, promesaTexto);
+
+    if (cancionFondo) {
+        cancionFondo.pause();
+        cancionFondo.currentTime = 0;
+    }
+
+    cancionPromesa = new Audio('sounds/promise_song.mp3');
+    cancionPromesa.volume = 0.5;
+    cancionPromesa.play().catch(() => {});
+});
     } else {
         document.getElementById('promesa-error').textContent = 'Esa no es la fecha correcta...';
     }
 });
 
-document.getElementById('cerrar-promesa').addEventListener('click', () => {
+function cerrarModalPromesa() {
     modalPromesa.classList.remove('activo');
     if (intervaloPromesa) clearInterval(intervaloPromesa);
-});
+
+    if (cancionPromesa) {
+        cancionPromesa.pause();
+        cancionPromesa.currentTime = 0;
+        cancionPromesa = null;
+    }
+
+    if (cancionFondo) {
+        cancionFondo.currentTime = 0;
+        cancionFondo.play().catch(() => {});
+    }
+}
+
+document.getElementById('cerrar-promesa').addEventListener('click', cerrarModalPromesa);
 
 modalPromesa.addEventListener('click', (e) => {
-    if (e.target === modalPromesa) {
-        modalPromesa.classList.remove('activo');
-        if (intervaloPromesa) clearInterval(intervaloPromesa);
-    }
+    if (e.target === modalPromesa) cerrarModalPromesa();
 });
-
 /* Lugares importantes */
 const lugares = [
     {

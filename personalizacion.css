@@ -57,10 +57,6 @@ header {
 /* Botón hamburguesa — solo visible en mobile */
 #menu-toggle {
     display: none;
-    position: absolute;
-    top: 50%;
-    right: 16px;
-    transform: translateY(-50%);
     background: none;
     border: none;
     color: #c0406e;
@@ -70,6 +66,9 @@ header {
     transition: color 0.2s;
 }
 
+@media (max-width: 600px) {
+
+}
 #menu-toggle:hover {
     color: var(--color-hover);
 }
@@ -103,7 +102,29 @@ header {
 
 /* Menu de nav */
 
+#header-botones {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
 
+#btn-audio {
+    background: none;
+    border: none;
+    color: #c0406e;
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    transition: color 0.2s;
+}
+
+#btn-audio:hover {
+    color: var(--color-hover);
+}
 .menu ul {
     margin: 0;
     padding: 0;
@@ -690,6 +711,7 @@ footer {
     #menu-toggle {
         display: block;
     }
+    
     /* Menú oculto por defecto en mobile */
     #menu-nav {
         display: none;
