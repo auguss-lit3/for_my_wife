@@ -589,3 +589,21 @@ modalLugarDetalle.addEventListener('click', (e) => {
         document.getElementById('lugar-mapa').src = '';
     }
 });
+
+/* Modal capítulos */
+const modalCapitulos = document.getElementById('modal-capitulos');
+
+function cerrarCapitulos() {
+    modalCapitulos.classList.remove('activo');
+}
+
+document.getElementById('capitulos-trigger').addEventListener('click', () => {
+    modalCapitulos.classList.add('activo');
+});
+
+document.getElementById('cerrar-capitulos').addEventListener('click', cerrarCapitulos);
+document.getElementById('volver-capitulos').addEventListener('click', cerrarCapitulos);
+
+modalCapitulos.addEventListener('click', (e) => {
+    if (e.target === modalCapitulos) cerrarCapitulos();
+});
